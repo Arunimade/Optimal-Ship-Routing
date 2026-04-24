@@ -1,0 +1,394 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:var(--color-background-primary)}
+.app{max-width:860px;margin:0 auto;padding:1.5rem}
+.header{margin-bottom:1.5rem}
+.header h1{font-size:22px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.header p{font-size:13px;color:var(--color-text-secondary)}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:1rem;align-items:start}
+.panel{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem}
+.panel-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem}
+label{display:block;font-size:13px;color:var(--color-text-secondary);margin-bottom:6px}
+select,input{width:100%;margin-bottom:1rem}
+.row{display:flex;gap:8px;margin-bottom:1rem}
+.row input{margin-bottom:0}
+.btn{width:100%;padding:10px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);color:var(--color-text-primary);font-size:14px;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--color-background-secondary)}
+.btn.primary{background:#185FA5;border-color:#185FA5;color:#E6F1FB}
+.btn.primary:hover{background:#0C447C;border-color:#0C447C}
+.btn:active{transform:scale(.98)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem}
+.stat-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px}
+.stat-value{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.canvas-wrap{position:relative;background:var(--color-background-secondary);border-radius:var(--border-radius-md);overflow:hidden;margin-bottom:1rem}
+canvas{display:block;width:100%}
+.waypoints{max-height:220px;overflow-y:auto;font-size:12px;font-family:var(--font-mono);color:var(--color-text-secondary);background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem;line-height:1.8}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:var(--border-radius-md);margin-right:6px;margin-bottom:4px;cursor:pointer;border:0.5px solid transparent}
+.tag.active{background:#B5D4F4;color:#0C447C;border-color:#85B7EB}
+.tag:not(.active){background:var(--color-background-secondary);color:var(--color-text-secondary);border-color:var(--color-border-tertiary)}
+.badge{font-size:11px;padding:2px 8px;border-radius:var(--border-radius-md);display:inline-block}
+.badge.ok{background:#C0DD97;color:#27500A}
+.badge.warn{background:#FAC775;color:#633806}
+.badge.danger{background:#F7C1C1;color:#791F1F}
+.legend{display:flex;align-items:center;gap:12px;margin-top:.75rem;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary)}
+.dot{width:10px;height:10px;border-radius:50%}
+.progress-bar{height:4px;background:var(--color-background-secondary);border-radius:2px;overflow:hidden;margin:8px 0 1rem}
+.progress-fill{height:100%;background:#185FA5;border-radius:2px;transition:width .1s}
+.status{font-size:12px;color:var(--color-text-secondary);margin-bottom:8px}
+</style>
+
+<div class="app">
+  <h2 class="sr-only">Optimal ship routing tool using genetic algorithm</h2>
+  <div class="header">
+    <h1>Optimal ship routing</h1>
+    <p>Genetic algorithm route optimizer using marine weather forecasts</p>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="panel" style="margin-bottom:1rem">
+        <div class="panel-title">Forecast service</div>
+        <label>Service type</label>
+        <select id="serviceType">
+          <option value="Location Specific Forecast">Location specific forecast</option>
+          <option value="Forecast for the Islands">Forecast for the islands</option>
+          <option value="Coastal Forecast">Coastal forecast</option>
+          <option value="Deep Sea Forecast">Deep sea forecast</option>
+          <option value="Indian Ocean Forecast">Indian ocean forecast</option>
+          <option value="Global Forecast">Global forecast</option>
+          <option value="Forecast along Ship Tracks">Forecast along ship tracks</option>
+          <option value="Port and Harbour Forecast">Port and harbour forecast</option>
+          <option value="Forecast for Maldives">Forecast for Maldives</option>
+          <option value="High Wave Alert Services">High wave alert services</option>
+          <option value="Search and Rescue Operations">Search and rescue operations</option>
+          <option value="Inland Vessel Limits">Inland vessel limits</option>
+        </select>
+        <label>Origin (lat, lon)</label>
+        <div class="row">
+          <input type="number" id="origLat" placeholder="Lat" value="8.5" step="0.1">
+          <input type="number" id="origLon" placeholder="Lon" value="76.9" step="0.1">
+        </div>
+        <label>Destination (lat, lon)</label>
+        <div class="row">
+          <input type="number" id="destLat" placeholder="Lat" value="13.1" step="0.1">
+          <input type="number" id="destLon" placeholder="Lon" value="80.3" step="0.1">
+        </div>
+        <label>Vessel type</label>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:1rem">
+          <span class="tag active" data-vessel="container">Container</span>
+          <span class="tag" data-vessel="tanker">Tanker</span>
+          <span class="tag" data-vessel="bulk">Bulk carrier</span>
+          <span class="tag" data-vessel="ferry">Ferry</span>
+        </div>
+        <label>Generations: <span id="genVal">80</span></label>
+        <input type="range" id="genSlider" min="20" max="200" step="10" value="80">
+        <button class="btn primary" id="calcBtn" onclick="runGA()">Calculate optimal route</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Conditions</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:.75rem">Simulated forecast grid</div>
+        <div style="display:flex;flex-direction:column;gap:6px" id="condPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+            <span style="color:var(--color-text-secondary)">Wind speed</span>
+            <span id="windVal">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+            <span style="color:var(--color-text-secondary)">Current speed</span>
+            <span id="currVal">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+            <span style="color:var(--color-text-secondary)">Wave height</span>
+            <span id="waveVal">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:1rem">
+        <div class="panel-title">Route map</div>
+        <div class="canvas-wrap">
+          <canvas id="mapCanvas" height="360"></canvas>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="dot" style="background:#185FA5"></div>Optimal route</div>
+          <div class="legend-item"><div class="dot" style="background:#1D9E75"></div>Origin</div>
+          <div class="legend-item"><div class="dot" style="background:#D85A30"></div>Destination</div>
+          <div class="legend-item"><div class="dot" style="background:#E8E6DC"></div>Hazard zone</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:1rem">
+        <div class="panel-title">Route statistics</div>
+        <div id="progressBar" class="progress-bar" style="display:none"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div id="statusMsg" class="status"></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Fuel index</div><div class="stat-value" id="fuelStat">—</div></div>
+          <div class="stat"><div class="stat-label">Fitness score</div><div class="stat-value" id="fitStat">—</div></div>
+          <div class="stat"><div class="stat-label">Est. distance</div><div class="stat-value" id="distStat">—</div></div>
+          <div class="stat"><div class="stat-label">Safety rating</div><div class="stat-value" id="safeStat">—</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:.5rem">Conditions assessment</div>
+        <div id="assessmentBadge"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Waypoints</div>
+        <div class="waypoints" id="wpList">Run algorithm to see route waypoints...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const services={
+  "Location Specific Forecast":{d:3,f:3},
+  "Forecast for the Islands":{d:7,f:3},
+  "Coastal Forecast":{d:7,f:3},
+  "Deep Sea Forecast":{d:7,f:3},
+  "Indian Ocean Forecast":{d:5,f:6},
+  "Global Forecast":{d:5,f:6},
+  "Forecast along Ship Tracks":{d:3,f:6},
+  "Port and Harbour Forecast":{d:2,f:3},
+  "Forecast for Maldives":{d:3,f:3},
+  "High Wave Alert Services":{d:2,f:3},
+  "Search and Rescue Operations":{d:1,f:1},
+  "Inland Vessel Limits":{d:1,f:3}
+};
+
+const vesselTags=document.querySelectorAll('.tag[data-vessel]');
+vesselTags.forEach(t=>t.onclick=()=>{vesselTags.forEach(x=>x.classList.remove('active'));t.classList.add('active')});
+
+const genSlider=document.getElementById('genSlider');
+genSlider.oninput=()=>document.getElementById('genVal').textContent=genSlider.value;
+
+const canvas=document.getElementById('mapCanvas');
+const ctx=canvas.getContext('2d');
+const W=canvas.offsetWidth||480;
+const H=360;
+canvas.width=W*window.devicePixelRatio||W;
+canvas.height=H*window.devicePixelRatio||H;
+ctx.scale(window.devicePixelRatio||1,window.devicePixelRatio||1);
+
+const GS=10;
+let weatherGrid=null;
+let bestRoute=null;
+let hazards=[];
+
+function seededRand(seed){
+  let s=seed%2147483647;if(s<=0)s+=2147483646;
+  return()=>{s=s*16807%2147483647;return(s-1)/2147483646};
+}
+
+function generateWeather(svcKey){
+  const svc=services[svcKey]||{d:5,f:6};
+  const steps=Math.floor(svc.d*24/svc.f);
+  const r=seededRand(Date.now()%9999);
+  const grid=[];
+  for(let x=0;x<GS;x++){grid[x]=[];for(let y=0;y<GS;y++){grid[x][y]={wind:r()*25+2,current:r()*5+0.5,wave:r()*6+0.5,steps};}}
+  hazards=[];
+  for(let i=0;i<4;i++){hazards.push({x:Math.floor(r()*GS),y:Math.floor(r()*GS)});}
+  return grid;
+}
+
+function fuel(route,grid){
+  return route.reduce((s,[x,y])=>{const c=grid[x][y];return s+c.wind*0.4+c.current*1.2+c.wave*0.8;},0);
+}
+
+function isHazard(x,y){return hazards.some(h=>h.x===x&&h.y===y);}
+
+function fitness(route,grid){
+  const f=fuel(route,grid);
+  const hpen=route.filter(([x,y])=>isHazard(x,y)).length*20;
+  return 1/(f+hpen+1);
+}
+
+function initPop(n,origin,dest){
+  const pop=[];
+  for(let i=0;i<n;i++){
+    const route=[origin];
+    for(let j=0;j<8;j++) route.push([Math.floor(Math.random()*GS),Math.floor(Math.random()*GS)]);
+    route.push(dest);
+    pop.push(route);
+  }
+  return pop;
+}
+
+function crossover(a,b){
+  const pt=1+Math.floor(Math.random()*(a.length-2));
+  return [...a.slice(0,pt),...b.slice(pt)];
+}
+
+function mutate(route){
+  const r=[...route];
+  const i=1+Math.floor(Math.random()*(r.length-2));
+  r[i]=[Math.floor(Math.random()*GS),Math.floor(Math.random()*GS)];
+  return r;
+}
+
+function runGA(){
+  const svc=document.getElementById('serviceType').value;
+  weatherGrid=generateWeather(svc);
+  const origLat=parseFloat(document.getElementById('origLat').value)||8.5;
+  const origLon=parseFloat(document.getElementById('origLon').value)||76.9;
+  const destLat=parseFloat(document.getElementById('destLat').value)||13.1;
+  const destLon=parseFloat(document.getElementById('destLon').value)||80.3;
+
+  const origin=[0,0];
+  const dest=[GS-1,GS-1];
+  const generations=parseInt(genSlider.value);
+  const popSize=30;
+
+  document.getElementById('progressBar').style.display='block';
+  document.getElementById('statusMsg').textContent='Initialising population...';
+  document.getElementById('calcBtn').disabled=true;
+
+  let pop=initPop(popSize,origin,dest);
+  let gen=0;
+
+  const step=()=>{
+    if(gen>=generations){
+      pop.sort((a,b)=>fitness(b,weatherGrid)-fitness(a,weatherGrid));
+      bestRoute=pop[0];
+      const f=fuel(bestRoute,weatherGrid);
+      const fit=fitness(bestRoute,weatherGrid);
+      const dist=Math.round(bestRoute.reduce((s,p,i)=>{
+        if(!i) return 0;
+        const dx=bestRoute[i][0]-bestRoute[i-1][0];
+        const dy=bestRoute[i][1]-bestRoute[i-1][1];
+        return s+Math.sqrt(dx*dx+dy*dy)*18.5;
+      },0));
+
+      document.getElementById('fuelStat').textContent=f.toFixed(1);
+      document.getElementById('fitStat').textContent=(fit*100).toFixed(2)+'%';
+      document.getElementById('distStat').textContent=dist+' nm';
+
+      const avgWave=bestRoute.reduce((s,[x,y])=>s+weatherGrid[x][y].wave,0)/bestRoute.length;
+      let safety,cls;
+      if(avgWave<2){safety='Favorable';cls='ok';}
+      else if(avgWave<4){safety='Moderate';cls='warn';}
+      else{safety='Adverse';cls='danger';}
+      document.getElementById('safeStat').textContent=safety;
+      document.getElementById('assessmentBadge').innerHTML=`
+        <span class="badge ${cls}">${safety} conditions</span>
+        <span style="font-size:12px;color:var(--color-text-secondary);margin-left:8px">Avg wave: ${avgWave.toFixed(1)}m</span>
+      `;
+
+      const avgWind=bestRoute.reduce((s,[x,y])=>s+weatherGrid[x][y].wind,0)/bestRoute.length;
+      const avgCurr=bestRoute.reduce((s,[x,y])=>s+weatherGrid[x][y].current,0)/bestRoute.length;
+      document.getElementById('windVal').innerHTML=`<span class="badge ${avgWind>15?'warn':'ok'}">${avgWind.toFixed(1)} kts</span>`;
+      document.getElementById('currVal').innerHTML=`<span class="badge ok">${avgCurr.toFixed(1)} kts</span>`;
+      document.getElementById('waveVal').innerHTML=`<span class="badge ${avgWave>3?'warn':'ok'}">${avgWave.toFixed(1)} m</span>`;
+
+      const latRange=[origLat,destLat];const lonRange=[origLon,destLon];
+      const latStep=(destLat-origLat)/(GS-1);
+      const lonStep=(destLon-origLon)/(GS-1);
+
+      document.getElementById('wpList').innerHTML=bestRoute.map(([x,y],i)=>{
+        const lat=(origLat+x*latStep).toFixed(2);
+        const lon=(origLon+y*lonStep).toFixed(2);
+        const isH=isHazard(x,y)?'⚠ ':'';
+        return `${String(i+1).padStart(2,'0')} ${isH}(${lat}°N, ${lon}°E)  wind:${weatherGrid[x][y].wind.toFixed(1)}kts wave:${weatherGrid[x][y].wave.toFixed(1)}m`;
+      }).join('\n');
+
+      drawMap(origLat,origLon,destLat,destLon,latStep,lonStep);
+      document.getElementById('progressFill').style.width='100%';
+      document.getElementById('statusMsg').textContent=`Converged in ${generations} generations`;
+      document.getElementById('calcBtn').disabled=false;
+      return;
+    }
+
+    pop.sort((a,b)=>fitness(b,weatherGrid)-fitness(a,weatherGrid));
+    const newPop=pop.slice(0,4);
+    while(newPop.length<popSize){
+      const p1=pop[Math.floor(Math.random()*12)];
+      const p2=pop[Math.floor(Math.random()*12)];
+      let child=crossover(p1,p2);
+      if(Math.random()<0.15) child=mutate(child);
+      newPop.push(child);
+    }
+    pop=newPop;
+    gen++;
+    const pct=Math.round(gen/generations*100);
+    document.getElementById('progressFill').style.width=pct+'%';
+    document.getElementById('statusMsg').textContent=`Generation ${gen}/${generations}`;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function drawMap(oLat,oLon,dLat,dLon,latStep,lonStep){
+  if(!bestRoute||!weatherGrid) return;
+  const W=canvas.width/(window.devicePixelRatio||1);
+  const H=canvas.height/(window.devicePixelRatio||1);
+  const pad=28;
+  const cw=W-2*pad;
+  const ch=H-2*pad;
+  const cx=i=>pad+i/(GS-1)*cw;
+  const cy=j=>pad+j/(GS-1)*ch;
+
+  ctx.clearRect(0,0,W,H);
+
+  ctx.fillStyle='#EBF4FB';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle='rgba(120,160,200,0.2)';
+  ctx.lineWidth=0.5;
+  for(let i=0;i<GS;i++){
+    ctx.beginPath();ctx.moveTo(cx(i),pad);ctx.lineTo(cx(i),H-pad);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pad,cy(i));ctx.lineTo(W-pad,cy(i));ctx.stroke();
+  }
+
+  for(let x=0;x<GS;x++) for(let y=0;y<GS;y++){
+    const w=weatherGrid[x][y].wave;
+    const alpha=Math.min(w/6,1)*0.35;
+    if(isHazard(x,y)){
+      ctx.fillStyle=`rgba(216,90,48,0.18)`;
+      ctx.beginPath();ctx.arc(cx(x),cy(y),10,0,Math.PI*2);ctx.fill();
+    } else {
+      ctx.fillStyle=`rgba(55,138,221,${alpha})`;
+      ctx.beginPath();ctx.arc(cx(x),cy(y),6,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle='#185FA5';
+  ctx.lineWidth=2.5;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  bestRoute.forEach(([x,y],i)=>{
+    i===0?ctx.moveTo(cx(x),cy(y)):ctx.lineTo(cx(x),cy(y));
+  });
+  ctx.stroke();
+
+  bestRoute.slice(1,-1).forEach(([x,y])=>{
+    ctx.fillStyle='#378ADD';
+    ctx.beginPath();ctx.arc(cx(x),cy(y),4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(cx(x),cy(y),2,0,Math.PI*2);ctx.fill();
+  });
+
+  const [ox,oy]=bestRoute[0];
+  ctx.fillStyle='#1D9E75';
+  ctx.beginPath();ctx.arc(cx(ox),cy(oy),7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('O',cx(ox),cy(oy));
+
+  const [dx,dy]=bestRoute[bestRoute.length-1];
+  ctx.fillStyle='#D85A30';
+  ctx.beginPath();ctx.arc(cx(dx),cy(dy),7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.fillText('D',cx(dx),cy(dy));
+
+  ctx.fillStyle='rgba(55,138,221,0.5)';
+  ctx.font='9px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.fillText(`${oLat.toFixed(1)}°N`,pad,2);
+  ctx.textAlign='right';
+  ctx.fillText(`${dLon.toFixed(1)}°E`,W-pad,H-14);
+}
+
+document.getElementById('serviceType').onchange=()=>{weatherGrid=null;bestRoute=null;ctx.clearRect(0,0,canvas.width,canvas.height);};
+</script>
